@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#0f172a">
+  <title>Conversor de Monedas</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Conversor">
+  <style>
+    /* ============ RESET Y BASE ============ */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html {
+      touch-action: manipulation;
+    }
+
+    body {
+      height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: #f8fafc;
+      color: #0f172a;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ============ BARRA DE ESTADO (estilo iOS sutil) ============ */
+    .status-bar {
+      height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 16px 0 16px;
+      font-size: 13px;
+      font-weight: 500;
+      color: #475569;
+      background: rgba(255,255,255,0.6);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(0,0,0,0.04);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    /* ============ NAVEGACIÓN ============ */
+    .navbar {
+      height: 56px;
+      background: rgba(255,255,255,0.85);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid rgba(0,0,0,0.06);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      position: sticky;
+      top: 44px;
+      z-index: 90;
+    }
+
+    .navbar h1 {
+      font-size: 17px;
+      font-weight: 600;
+      color: #0f172a;
+    }
+
+    .navbar .icon-btn {
+      background: transparent;
+      border: none;
+      font-size: 20px;
+      cursor: pointer;
+      color: #3b82f6;
+      padding: 4px;
+    }
+
+    /* ============ CONTENIDO PRINCIPAL ============ */
+    main {
+      flex: 1;
+      padding: 24px 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* ============ LIQUID GLASS CARD ============ */
+    .glass-card {
+      background: rgba(255, 255, 255, 0.65);
+      backdrop-filter: blur(28px) saturate(160%);
+      -webkit-backdrop-filter: blur(28px) saturate(160%);
+      border: 1px solid rgba(255, 255, 255, 0.9);
+      border-radius: 32px;
+      padding: 28px 22px;
+      box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.06);
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .glass-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.8), transparent);
+    }
+
+    .section-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: #64748b;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      margin-bottom: 6px;
+    }
+
+    /* Input cantidad */
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    #cantidad {
+      width: 100%;
+      padding: 16px 18px;
+      font-size: 34px;
+      font-weight: 700;
+      text-align: right;
+      color: #0f172a;
+      background: rgba(248, 250, 252, 0.9);
+      border: 1px solid rgba(0,0,0,0.08);
+      border-radius: 20px;
+      outline: none;
+      transition: all 0.2s ease;
+    }
+
+    #cantidad::placeholder {
+      color: #94a3b8;
+      font-weight: 400;
+    }
+
+    #cantidad:focus {
+      background: #ffffff;
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 6px rgba(59, 130, 246, 0.1);
+    }
+
+    /* Selectores de moneda */
+    .moneda-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .select-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .select-wrap label {
+      font-size: 13px;
+      font-weight: 600;
+      color: #334155;
+    }
+
+    select {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 18px;
+      border: 1px solid rgba(0,0,0,0.1);
+      background: rgba(248, 250, 252, 0.8);
+      font-size: 16px;
+      color: #0f172a;
+      outline: none;
+      appearance: none;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      box-shadow: inset 0 1px 3px rgba(0,0,0,0.04);
+    }
+
+    select:focus {
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 5px rgba(59, 130, 246, 0.1);
+    }
+
+    .swap-btn {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      border: 1px solid rgba(0,0,0,0.1);
+      background: rgba(248, 250, 252, 0.9);
+      color: #0f172a;
+      font-size: 18px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+      transition: all 0.15s ease;
+    }
+
+    .swap-btn:active {
+      background: #e2e8f0;
+      transform: scale(0.95);
+    }
+
+    /* Botón convertir (estilo sistema profesional) */
+    button#btnConvertir {
+      width: 100%;
+      padding: 16px;
+      border-radius: 20px;
+      border: none;
+      background: #0f172a;
+      color: #ffffff;
+      font-size: 17px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      box-shadow: 0 8px 20px -6px rgba(15, 23, 42, 0.25);
+    }
+
+    button#btnConvertir:active {
+      background: #1e293b;
+      transform: scale(0.98);
+    }
+
+    button#btnConvertir:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    /* Resultado */
+    .resultado {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(0,0,0,0.06);
+    }
+
+    #valorResultado {
+      font-size: 46px;
+      font-weight: 800;
+      color: #0f172a;
+      letter-spacing: -1px;
+    }
+
+    #monedaResultado {
+      font-size: 16px;
+      font-weight: 700;
+      color: #3b82f6;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+    }
+
+    #subResultado {
+      font-size: 13px;
+      color: #64748b;
+      margin-top: 4px;
+    }
+
+    /* Dato didáctico (acordeón elegante) */
+    .btn-didactico {
+      width: 100%;
+      padding: 12px 16px;
+      border-radius: 18px;
+      border: 1px solid rgba(0,0,0,0.08);
+      background: rgba(248, 250, 252, 0.7);
+      color: #3b82f6;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+      backdrop-filter: blur(12px);
+      transition: all 0.2s;
+    }
+
+    .btn-didactico:active {
+      background: #e2e8f0;
+    }
+
+    #panelDidactico {
+      border-radius: 24px;
+      padding: 18px;
+      margin-top: 8px;
+      background: rgba(255,255,255,0.5);
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(255,255,255,0.7);
+      box-shadow: 0 12px 28px -8px rgba(0,0,0,0.05);
+      display: none;
+    }
+
+    #panelDidactico h3 {
+      font-size: 14px;
+      font-weight: 700;
+      color: #0f172a;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    #panelDidactico p {
+      font-size: 15px;
+      color: #475569;
+      line-height: 1.6;
+    }
+
+    /* Historial */
+    .historial-group {
+      margin-top: auto;
+    }
+
+    .historial-group .section-title {
+      margin-bottom: 10px;
+    }
+
+    #listaHistorial {
+      list-style: none;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    #listaHistorial li {
+      background: rgba(255,255,255,0.5);
+      border: 1px solid rgba(255,255,255,0.8);
+      backdrop-filter: blur(16px);
+      padding: 12px 16px;
+      border-radius: 18px;
+      font-size: 14px;
+      color: #334155;
+      box-shadow: 0 8px 20px -6px rgba(0,0,0,0.04);
+      border-left: 3px solid #3b82f6;
+    }
+
+    /* Badge conexión (sutil, profesional) */
+    #badgeConexion {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #fff;
+      background: rgba(15, 23, 42, 0.85);
+      z-index: 200;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+
+    #badgeConexion.show {
+      opacity: 1;
+    }
+
+    /* Toast notificación */
+    #toast {
+      position: fixed;
+      bottom: 70px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 10px 18px;
+      border-radius: 14px;
+      font-size: 13px;
+      font-weight: 500;
+      color: #fff;
+      background: rgba(15, 23, 42, 0.9);
+      z-index: 300;
+      opacity: 0;
+      transition: all 0.3s ease;
+      pointer-events: none;
+    }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* Respetar movimiento reducido */
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; animation: none !important; }
+    }
+
+    @media (max-width: 390px) {
+      #valorResultado { font-size: 38px; }
+      .glass-card { padding: 22px 18px; border-radius: 28px; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="status-bar">
+    <span>📶 5G</span>
+    <span id="hora">12:00</span>
+  </div>
+
+  <div class="navbar">
+    <h1>Conversor</h1>
+    <button class="icon-btn" id="btnInfo" aria-label="Información">ℹ️</button>
+  </div>
+
+  <div id="badgeConexion">Sin conexión · Tasas aproximadas</div>
+  <div id="toast"></div>
+
+  <main>
+    <section class="historial-group">
+      <div class="section-title">Historial reciente</div>
+      <ul id="listaHistorial"></ul>
+    </section>
+
+    <section class="glass-card">
+      <div class="input-group">
+        <div class="section-title">Cantidad</div>
+        <input type="number" id="cantidad" value="100" step="any" placeholder="0">
+      </div>
+
+      <div class="moneda-row">
+        <div class="select-wrap">
+          <label>Moneda</label>
+          <select id="origen"></select>
+        </div>
+        <div class="swap-btn" title="Intercambiar monedas">⇄</div>
+        <div class="select-wrap">
+          <label>Al cambio</label>
+          <select id="destino"></select>
+        </div>
+      </div>
+
+      <button id="btnConvertir">Convertir</button>
+
+      <div class="resultado">
+        <span id="valorResultado">0.00</span>
+        <span id="monedaResultado">USD</span>
+        <span id="subResultado">1 USD = 0.92 EUR</span>
+      </div>
+    </section>
+
+    <button class="btn-didactico" id="btnDidactico">▾ Ver dato didáctico</button>
+
+    <div id="panelDidactico">
+      <h3 id="tituloDato">📖 ¿Sabías que…?</h3>
+      <p id="datoCurioso">Selecciona una moneda para descubrir su historia.</p>
+    </div>
+  </main>
+
+  <script>
+    /* ============ DATOS ============ */
+    const MONEDAS = {
+      USD: { nombre: 'Dólar estadounidense', emoji: '🇺🇸' },
+      EUR: { nombre: 'Euro', emoji: '🇪🇺' },
+      JPY: { nombre: 'Yen japonés', emoji: '🇯🇵' },
+      GBP: { nombre: 'Libra esterlina', emoji: '🇬🇧' },
+      ARS: { nombre: 'Peso argentino', emoji: '🇦🇷' },
+      MXN: { nombre: 'Peso mexicano', emoji: '🇲🇽' },
+      BRL: { nombre: 'Real brasileño', emoji: '🇧🇷' },
+      COP: { nombre: 'Peso colombiano', emoji: '🇨🇴' },
+      PEN: { nombre: 'Sol peruano', emoji: '🇵🇪' },
+      CLP: { nombre: 'Peso chileno', emoji: '🇨🇱' },
+    };
+
+    const DATOS_DIDACTICOS = {
+      USD: 'Es la moneda de reserva más importante del mundo.',
+      EUR: 'Es usado por 20 países de la Unión Europea.',
+      JPY: 'El yen se considera una “moneda de refugio” en tiempos de crisis.',
+      GBP: 'Una de las monedas más antiguas aún en uso.',
+      ARS: 'El peso argentino ha tenido varias ediciones a lo largo de su historia.',
+      MXN: 'El peso mexicano es una de las monedas más negociadas de América Latina.',
+      BRL: 'El real brasileño fue creado en 1994 para frenar años de alta inflación.',
+      COP: 'Colombia emite billetes con imágenes de su biodiversidad.',
+      PEN: 'El sol peruano es una de las monedas más estables de Sudamérica.',
+      CLP: 'El peso chileno es un referente económico de la región.',
+    };
+
+    // Tasas de respaldo (1 USD = X) para funcionar SIN internet
+    const UN_USD = {
+      USD: 1, EUR: 0.92, MXN: 17.10, ARS: 950, COP: 4100,
+      BRL: 5.10, PEN: 3.75, CLP: 850, JPY: 145, GBP: 0.79,
+    };
+
+    /* ============ ESTADO ============ */
+    let historial = JSON.parse(localStorage.getItem('conv_historial') || '[]');
+    let enLinea = null;
+
+    const elementos = {
+      origen: document.getElementById('origen'),
+      destino: document.getElementById('destino'),
+      cantidad: document.getElementById('cantidad'),
+      btnConvertir: document.getElementById('btnConvertir'),
+      btnDidactico: document.getElementById('btnDidactico'),
+      panelDidactico: document.getElementById('panelDidactico'),
+      valor: document.getElementById('valorResultado'),
+      moneda: document.getElementById('monedaResultado'),
+      sub: document.getElementById('subResultado'),
+      lista: document.getElementById('listaHistorial'),
+      dato: document.getElementById('datoCurioso'),
+      badge: document.getElementById('badgeConexion'),
+      toast: document.getElementById('toast'),
+    };
+
+    /* ============ UTILIDADES ============ */
+    function formatoNumero(n) {
+      return n.toLocaleString(undefined, {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 4,
+      });
+    }
+
+    function mostrarToast(texto) {
+      elementos.toast.textContent = texto;
+      elementos.toast.classList.add('show');
+      setTimeout(() => elementos.toast.classList.remove('show'), 2500);
+    }
+
+    function actualizarHora() {
+      const ahora = new Date();
+      document.getElementById('hora').textContent = ahora.toLocaleTimeString([], {
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+    }
+    setInterval(actualizarHora, 1000);
+    actualizarHora();
+
+    function actualizarEstadoConexion() {
+      const ahora = navigator.onLine;
+      if (enLinea !== ahora) enLinea = ahora;
+      if (enLinea === null) enLinea = navigator.onLine;
+
+      if (enLinea) {
+        elementos.badge.classList.remove('show');
+      } else {
+        elementos.badge.classList.add('show');
+      }
+    }
+    window.addEventListener('online', actualizarEstadoConexion);
+    window.addEventListener('offline', actualizarEstadoConexion);
+
+    /* ============ LÓGICA ============ */
+    function llenarSelects() {
+      for (const codigo in MONEDAS) {
+        const m = MONEDAS[codigo];
+        const texto = `${m.emoji} ${codigo} — ${m.nombre}`;
+        const op1 = document.createElement('option');
+        op1.value = codigo;
+        op1.textContent = texto;
+        const op2 = op1.cloneNode(true);
+        elementos.origen.appendChild(op1);
+        elementos.destino.appendChild(op2);
+      }
+      elementos.origen.value = 'USD';
+      elementos.destino.value = 'EUR';
+    }
+
+    async function obtenerTasa(origen, destino) {
+      try {
+        const controlador = new AbortController();
+        const temporizador = setTimeout(() => controlador.abort(), 7000);
+        const url = `https://api.frankfurter.app/latest?from=${origen}&to=${destino}`;
+        const respuesta = await fetch(url, { signal: controlador.signal });
+        clearTimeout(temporizador);
+
+        if (!respuesta.ok) throw new Error('Sin respuesta');
+        const datos = await respuesta.json();
+        enLinea = true;
+        actualizarEstadoConexion();
+        return datos.rates[destino];
+      } catch (e) {
+        enLinea = false;
+        actualizarEstadoConexion();
+        const base = UN_USD[origen];
+        const objetivo = UN_USD[destino];
+        if (!base || !objetivo) return null;
+        return objetivo / base;
+      }
+    }
+
+    async function convertir() {
+      const cantidad = parseFloat(elementos.cantidad.value);
+      const origen = elementos.origen.value;
+      const destino = elementos.destino.value;
+
+      if (!cantidad || cantidad <= 0) {
+        elementos.valor.textContent = '0.00';
+        elementos.moneda.textContent = destino;
+        elementos.sub.textContent = '';
+        return;
+      }
+
+      elementos.btnConvertir.disabled = true;
+      elementos.btnConvertir.textContent = 'Calculando…';
+
+      try {
+        const tasa = await obtenerTasa(origen, destino);
+        if (tasa === null) {
+          elementos.valor.textContent = 'Error';
+          elementos.sub.textContent = 'Tasa no disponible';
+          mostrarToast('No se pudo obtener la tasa');
+          return;
+        }
+
+        const resultado = cantidad * tasa;
+
+        elementos.valor.textContent = formatoNumero(resultado);
+        elementos.moneda.textContent = destino;
+        elementos.sub.textContent = `1 ${origen} = ${tasa.toFixed(4)} ${destino}`;
+
+        agregarHistorial(cantidad, origen, resultado, destino);
+        elementos.dato.textContent = DATOS_DIDACTICOS[origen] || 'Selecciona una moneda.';
+      } catch (err) {
+        elementos.valor.textContent = 'Error';
+        elementos.sub.textContent = 'Intenta de nuevo';
+        mostrarToast('Error al convertir');
+      } finally {
+        elementos.btnConvertir.disabled = false;
+        elementos.btnConvertir.textContent = 'Convertir';
+      }
+    }
+
+    function agregarHistorial(cantidad, origen, resultado, destino) {
+      const ahora = new Date();
+      const hora = ahora.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const item = `${hora} — ${cantidad} ${origen} = ${resultado.toFixed(2)} ${destino}`;
+      historial.unshift(item);
+      if (historial.length > 10) historial.pop();
+      localStorage.setItem('conv_historial', JSON.stringify(historial));
+      elementos.lista.innerHTML = historial.map(h => `<li>${h}</li>`).join('');
+    }
+
+    function swapMonedas() {
+      const o = elementos.origen.value;
+      elementos.origen.value = elementos.destino.value;
+      elementos.destino.value = o;
+      elementos.dato.textContent = DATOS_DIDACTICOS[elementos.origen.value] || 'Selecciona una moneda.';
+      convertir();
+    }
+
+    /* ============ EVENTOS ============ */
+    llenarSelects();
+    actualizarEstadoConexion();
+    convertir();
+
+    elementos.btnConvertir.addEventListener('click', (e) => {
+      e.stopPropagation();
+      convertir();
+    });
+
+    document.querySelector('.swap-btn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      swapMonedas();
+    });
+
+    elementos.origen.addEventListener('change', () => {
+      elementos.dato.textContent = DATOS_DIDACTICOS[elementos.origen.value] || 'Selecciona una moneda.';
+      convertir();
+    });
+
+    elementos.destino.addEventListener('change', convertir);
+
+    elementos.cantidad.addEventListener('input', () => {
+      clearTimeout(window._convTimer);
+      window._convTimer = setTimeout(convertir, 300);
+    });
+
+    let mostrandoDato = false;
+    elementos.btnDidactico.addEventListener('click', (e) => {
+      e.stopPropagation();
+      mostrandoDato = !mostrandoDato;
+      elementos.panelDidactico.style.display = mostrandoDato ? 'block' : 'none';
+      elementos.btnDidactico.textContent = mostrandoDato
+        ? '▾ Ocultar dato didáctico'
+        : '▾ Ver dato didáctico';
+      if (mostrandoDato) {
+        elementos.dato.textContent = DATOS_DIDACTICOS[elementos.origen.value] || 'Selecciona una moneda.';
+      }
+    });
+
+    document.getElementById('btnInfo').addEventListener('click', () => {
+      mostrarToast('Conversor profesional · Tasas en tiempo real');
+    });
+  </script>
+</body>
+</html>
